@@ -1,1 +1,4 @@
 /target
+
+# 아이콘 생성기 실행 파일 (assets/generate-icon.cs 로 생성)
+assets/generate-icon.exe

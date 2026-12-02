@@ -1,3 +1,6 @@
+// 릴리스 빌드에서는 콘솔 창 없이 GUI로만 실행
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod registry;
 mod winicon;
 
@@ -7,11 +10,18 @@ use eframe::egui;
 use egui::{Color32, RichText, TextureHandle, TextureOptions};
 
 fn main() -> eframe::Result<()> {
+    install_panic_logger();
+
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_inner_size([560.0, 720.0])
+        .with_min_inner_size([480.0, 620.0])
+        .with_title("ex-icon-changer");
+    if let Some(icon) = load_window_icon() {
+        viewport = viewport.with_icon(icon);
+    }
+
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([560.0, 720.0])
-            .with_min_inner_size([480.0, 620.0])
-            .with_title("ex-icon-changer"),
+        viewport,
         ..Default::default()
     };
 
@@ -503,8 +513,46 @@ impl eframe::App for App {
     }
 }
 
-fn install_korean_font(ctx: &egui::Context) {
-    for candidate in [
+/// exe에 심은 아이콘을 창 아이콘으로도 사용
+fn load_window_icon() -> Option<egui::IconData> {
+    let bytes: &[u8] = include_bytes!("../assets/icon.ico");
+    let dir = ico::IconDir::read(std::io::Cursor::new(bytes)).ok()?;
+
+    let mut best: Option<ico::IconDirEntry> = None;
+    let mut best_area = 0u32;
+    for entry in dir.entries() {
+        let area = entry.width() as u32 * entry.height() as u32;
+        if area >= best_area {
+            best_area = area;
+            best = Some(entry.clone());
+        }
+    }
+
+    let img = best?.decode().ok()?;
+    Some(egui::IconData {
+        rgba: img.rgba_data().to_vec(),
+        width: img.width(),
+        height: img.height(),
+    })
+}
+
+/// GUI 서브시스템에서는 패닉 메시지가 보이지 않으므로 파일로 남긴다.
+fn install_panic_logger() {
+    std::panic::set_hook(Box::new(|info| {
+        let path = std::env::temp_dir().join("ex-icon-changer-panic.log");
+        let text = format!(
+            "[{}] {}\n",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0),
+            info
+        );
+        let _ = std::fs::write(&path, text);
+    }));
+}
+
+fn install_korean_font(ctx: &egui::Context) {    for candidate in [
         r"C:\Windows\Fonts\malgun.ttf",
         r"C:\Windows\Fonts\malgunsl.ttf",
         r"C:\Windows\Fonts\gulim.ttc",

@@ -40,7 +40,18 @@ ProgID는 다음 순서로 찾습니다.
 cargo build --release
 ```
 
-결과물: `target\release\ex-icon-changer.exe`
+결과물: `target\release\ex-icon-changer.exe` (콘솔 창 없이 실행되는 GUI 앱, exe에 아이콘 포함)
+
+### 아이콘 재생성
+
+`assets/icon.ico`(16~256 멀티사이즈)와 `assets/icon.png`는 다음 스크립트로 만듭니다.
+
+```powershell
+csc /out:assets\generate-icon.exe assets\generate-icon.cs
+assets\generate-icon.exe assets
+```
+
+`build.rs`가 `assets/icon.ico`를 exe 리소스로 심고, 같은 파일을 창 아이콘으로도 사용합니다.
 
 ## 사용법
 
